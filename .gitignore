@@ -1,0 +1,11 @@
+node_modules/
+backend/
+scripts/
+tests/
+artifacts/
+code.b64
+part_a.txt
+part_b.txt
+*.out
+webapp.html
+dist/

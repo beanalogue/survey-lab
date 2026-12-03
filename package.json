@@ -1,0 +1,25 @@
+{
+  "name": "survey-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "S&R Lab 설문 · eCRF 포털 (SurveyJS)",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:backend": "node scripts/build-backend.mjs",
+    "pages": "npm run build && rm -rf docs && cp -r dist docs",
+    "serve": "python3 -m http.server 8517 --directory dist",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "survey-core": "^3.3.0",
+    "survey-react-ui": "^3.3.0"
+  }
+}

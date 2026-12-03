@@ -1,0 +1,16 @@
+{
+  "name": "S&R Lab 설문 · eCRF 포털",
+  "short_name": "S&R 설문",
+  "description": "S&R Lab의 설문과 전자증례기록(eCRF) 포털",
+  "lang": "ko",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4F3EE",
+  "theme_color": "#0F4C4C",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
