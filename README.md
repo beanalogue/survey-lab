@@ -35,13 +35,13 @@ gzip+base64로 생성합니다. 문항을 고칠 때는 `src/forms.js`만 고치
 | 웹앱 URL | https://script.google.com/macros/s/AKfycbxFub9Jxh9MvepmtlJLhwGXwn3oFy1sb_pUGHF-CNxS_WKzEVuwzGqQ_mZYwZ9A8FLwFg/exec |
 | 배포 | 웹앱 · 실행 계정 “나” · 액세스 “모든 사용자” (버전 2, 2026-12-03) |
 | 스프레드시트 | `S&R_설문포털_응답DB` — https://docs.google.com/spreadsheets/d/1oUl-nuaEvC2kQDQgDZFYFKB5e1zEyL2_WHxmwpHyQkc/edit |
-| 관리자 열쇠(기본) | `snrlab2026` — Script Properties `SURVEY_ADMIN_KEY` |
+| 관리자 열쇠 | Script Properties `SURVEY_ADMIN_KEY` (공개하지 않음 · 스파크가 별도 전달) |
 
 - `Forms` 시트: 슬러그 / 제목 / 설명 / 설문 JSON / 공개 / 수정시각 / 수정자
 - `Responses` 시트: 접수시각 / 접수번호 / 슬러그 / 설문제목 / 응답 JSON / 소요시간(초) / 접속기기
 - API: `POST text/plain` 에 JSON 한 덩어리 — `ping`, `forms`, `form`, `submit`, `auth`, `responses`, `saveForm`, `deleteResponse`
 - 응답 저장은 `LockService`로 직렬화하고, 접수번호는 `RyyMMdd-XXXXXX` 형식입니다.
-- 열쇠를 바꾸려면 Apps Script 편집기에서 `setAdminKey('새열쇠')`를 한 번 실행합니다(6자 이상).
+- 열쇠를 바꾸려면 프로젝트 설정 → 스크립트 속성의 `SURVEY_ADMIN_KEY` 값을 고칩니다(또는 편집기에서 `setAdminKey('새열쇠')` 실행, 6자 이상).
 
 백엔드 코드는 계정 정보를 다루므로 **공개 저장소에 올리지 않습니다**. 작업 사본은 `backend/`
 (`Code.template.gs` → `Code.gs`, `api.mjs`)에 있으며, 고칠 때는 편집기에서 저장 → 배포 관리 → 새 버전.
