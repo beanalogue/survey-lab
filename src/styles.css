@@ -743,6 +743,84 @@ a {
   margin-top: 1px;
 }
 
+/* ── 패널 검토용 문항 카드 ─────────────────────────────── */
+.sr-survey .rv-item {
+  padding: 15px 16px;
+  background: #f6f8f5;
+  border: 1px solid #e8ece5;
+  border-radius: 12px;
+  margin: 4px 0 2px;
+}
+
+.sr-survey .rv-head {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+}
+
+.sr-survey .rv-stem {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.55;
+  color: #1d3033;
+}
+
+.sr-survey .rv-no {
+  flex: none;
+  min-width: 34px;
+  padding: 0 6px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--sr-deep);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.sr-survey .rv-opts {
+  margin: 9px 0 0 45px;
+  padding-left: 16px;
+  list-style: disc;
+  color: #3d4f4c;
+  font-size: 13.8px;
+  line-height: 1.6;
+}
+
+.sr-survey .rv-opts li {
+  margin: 1px 0;
+}
+
+.sr-survey .rv-note {
+  margin: 8px 0 0 45px;
+  font-size: 13px;
+  color: var(--sr-muted);
+  line-height: 1.55;
+}
+
+.sr-survey .rv-def {
+  padding: 11px 14px;
+  background: #fbf8ef;
+  border: 1px solid #efe5cd;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #4a4433;
+}
+
+@media (max-width: 600px) {
+  .sr-survey .rv-opts,
+  .sr-survey .rv-note {
+    margin-left: 0;
+  }
+  .sr-survey .rv-stem {
+    font-size: 14.5px;
+  }
+}
+
 /* ── 관리자 패널 ─────────────────────────────────────── */
 .sr-overlay {
   position: fixed;

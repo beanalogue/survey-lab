@@ -1,6 +1,8 @@
-// S&R Lab 설문·eCRF 포털 — 기본 탑재 설문 2종
+// S&R Lab 설문·eCRF 포털 — 기본 탑재 설문
 // 이 파일의 DEFAULT_FORMS 는 Apps Script 백엔드 시드(scripts/build-backend.mjs)와
 // 같은 내용을 쓰도록 생성되므로, 문항을 고칠 때는 이 파일만 고치고 다시 빌드한다.
+
+import { SARCOPENIA_PANEL_FORM } from "./panel-form.js";
 
 const LIKERT9 = {
   type: "rating",
@@ -408,4 +410,4 @@ export const SLEEP_FORM = {
   },
 };
 
-export const DEFAULT_FORMS = [DELPHI_FORM, SLEEP_FORM];
+export const DEFAULT_FORMS = [DELPHI_FORM, SLEEP_FORM, SARCOPENIA_PANEL_FORM];
