@@ -827,6 +827,17 @@ a {
   color: var(--sr-deep) !important;
 }
 
+/* .sd-action--brand .sd-action__title의 흰색 규칙보다 우선시킨다 */
+.sr-survey .sd-paneldynamic__add-btn.sd-action--brand .sd-action__title,
+.sr-survey .sd-paneldynamic__add-btn .sd-action__title {
+  color: var(--sr-deep) !important;
+}
+
+.sr-survey .sd-paneldynamic__add-btn svg {
+  fill: var(--sr-deep) !important;
+  stroke: var(--sr-deep) !important;
+}
+
 .sr-survey .sd-paneldynamic__add-btn {
   background: #e9f2ef !important;
   border: 1px solid #cfe0da !important;
