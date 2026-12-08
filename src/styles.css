@@ -821,6 +821,35 @@ a {
   }
 }
 
+/* ── 종합 의견의 문항 추가·삭제 버튼 대비 ───────────────── */
+.sr-survey .sd-paneldynamic__add-btn,
+.sr-survey .sd-paneldynamic__add-btn * {
+  color: var(--sr-deep) !important;
+}
+
+.sr-survey .sd-paneldynamic__add-btn {
+  background: #e9f2ef !important;
+  border: 1px solid #cfe0da !important;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.sr-survey .sd-paneldynamic__add-btn:hover {
+  background: #d9eae5 !important;
+}
+
+.sr-survey .sd-paneldynamic__remove-btn,
+.sr-survey .sd-paneldynamic__remove-btn * {
+  color: #a63a3a !important;
+}
+
+.sr-survey .sd-paneldynamic__remove-btn {
+  background: #fbeaea !important;
+  border: 1px solid #f0cfcf !important;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
 /* ── 관리자 패널 ─────────────────────────────────────── */
 .sr-overlay {
   position: fixed;
