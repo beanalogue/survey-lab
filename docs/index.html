@@ -13,10 +13,51 @@
     <link rel="icon" href="favicon.ico" />
     <link rel="apple-touch-icon" href="icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="app.css?v=20261208-175s" />
+    <link rel="stylesheet" href="app.css?v=20261210-ux" />
   </head>
   <body>
     <div id="root"></div>
     <script src="app.js?v=20261208-175s"></script>
+    <script>
+      /* 설문 목록을 불러오는 동안 스피너 + 스켈레톤 카드 (2026-12-10) */
+      (function () {
+        var LABEL = "\uC124\uBB38 \uBAA9\uB85D\uC744 \uBD88\uB7EC\uC624\uB294 \uC911";
+        function mark() {
+          var nodes = document.querySelectorAll("p.sr-empty");
+          for (var i = 0; i < nodes.length; i++) {
+            var p = nodes[i];
+            var loading = p.textContent.indexOf(LABEL) === 0;
+            if (loading) {
+              p.classList.add("sr-loading");
+              p.setAttribute("role", "status");
+              p.setAttribute("aria-live", "polite");
+              if (!p.nextElementSibling || !p.nextElementSibling.classList.contains("sr-skel-list")) {
+                var list = document.createElement("div");
+                list.className = "sr-skel-list";
+                list.setAttribute("aria-hidden", "true");
+                list.innerHTML =
+                  '<div class="sr-skel"></div><div class="sr-skel"></div><div class="sr-skel"></div>';
+                p.parentNode.insertBefore(list, p.nextSibling);
+              }
+            } else {
+              p.classList.remove("sr-loading");
+              p.removeAttribute("role");
+              var sib = p.nextElementSibling;
+              if (sib && sib.classList.contains("sr-skel-list")) sib.remove();
+            }
+          }
+        }
+        document.addEventListener("DOMContentLoaded", function () {
+          mark();
+          if (window.MutationObserver) {
+            new MutationObserver(mark).observe(document.body, {
+              childList: true,
+              subtree: true,
+              characterData: true,
+            });
+          }
+        });
+      })();
+    </script>
   </body>
 </html>
