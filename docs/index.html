@@ -24,26 +24,30 @@
         var LABEL = "\uC124\uBB38 \uBAA9\uB85D\uC744 \uBD88\uB7EC\uC624\uB294 \uC911";
         function mark() {
           var nodes = document.querySelectorAll("p.sr-empty");
+          var loadingNode = null;
           for (var i = 0; i < nodes.length; i++) {
-            var p = nodes[i];
-            var loading = p.textContent.indexOf(LABEL) === 0;
-            if (loading) {
-              p.classList.add("sr-loading");
-              p.setAttribute("role", "status");
-              p.setAttribute("aria-live", "polite");
-              if (!p.nextElementSibling || !p.nextElementSibling.classList.contains("sr-skel-list")) {
-                var list = document.createElement("div");
-                list.className = "sr-skel-list";
-                list.setAttribute("aria-hidden", "true");
-                list.innerHTML =
-                  '<div class="sr-skel"></div><div class="sr-skel"></div><div class="sr-skel"></div>';
-                p.parentNode.insertBefore(list, p.nextSibling);
-              }
-            } else {
-              p.classList.remove("sr-loading");
-              p.removeAttribute("role");
-              var sib = p.nextElementSibling;
-              if (sib && sib.classList.contains("sr-skel-list")) sib.remove();
+            if ((nodes[i].textContent || "").indexOf(LABEL) === 0) { loadingNode = nodes[i]; break; }
+          }
+          if (loadingNode) {
+            loadingNode.classList.add("sr-loading");
+            loadingNode.setAttribute("role", "status");
+            loadingNode.setAttribute("aria-live", "polite");
+            if (!loadingNode.nextElementSibling || !loadingNode.nextElementSibling.classList.contains("sr-skel-list")) {
+              var list = document.createElement("div");
+              list.className = "sr-skel-list";
+              list.setAttribute("aria-hidden", "true");
+              list.innerHTML =
+                '<div class="sr-skel"></div><div class="sr-skel"></div><div class="sr-skel"></div>';
+              loadingNode.parentNode.insertBefore(list, loadingNode.nextSibling);
+            }
+          } else {
+            // 목록이 도착했거나 로딩 안내가 사라졌으면 스켈레톤도 함께 정리합니다
+            var stale = document.querySelectorAll(".sr-skel-list");
+            for (var j = 0; j < stale.length; j++) stale[j].remove();
+            var marked = document.querySelectorAll("p.sr-loading");
+            for (var k = 0; k < marked.length; k++) {
+              marked[k].classList.remove("sr-loading");
+              marked[k].removeAttribute("role");
             }
           }
         }
