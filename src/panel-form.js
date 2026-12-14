@@ -4,7 +4,7 @@
 // 기준본: 「증례기록지(설문조사서)」 Ver. 2.0 (2026. 12. 08.) — 총 29문항
 //   Q1~Q25 + Q5-1 · Q15-1 · Q15-2 · Q21-1
 //
-// 구조(v2.2): 패널이 실제 응답자(임상 한의사)처럼 29문항에 응답하면서, 고칠 점이 있는
+// 구조(v2.3): 패널이 실제 응답자(임상 한의사)처럼 29문항에 응답하면서, 고칠 점이 있는
 // 문항은 그 자리에서 문항 오른쪽 '수정 의견' 버튼을 눌러 의견을 남긴다.
 // 의견은 응답과 함께 fb_<문항번호> 키로 저장된다(예: fb_Q12). 마지막 단계에는 특정 문항이
 // 아닌 전체 의견 칸만 남긴다. 모든 문항은 선택 사항이며, '기타'를 고르면 내용 입력은 필수.
@@ -108,7 +108,7 @@ export const SARCOPENIA_PANEL_FORM = {
       duration: "약 10~15분",
       anonymous: false,
       panelReview: true,
-      version: "2.2",
+      version: "2.3",
       // 문항별 수정 의견(fb_<문항>) 버튼
       questionFeedback: true,
       // Q12 1순위 약침 이름을 변수 {q12_rank1}에 넣어 Q13~Q17 제목에 표시
@@ -155,6 +155,17 @@ export const SARCOPENIA_PANEL_FORM = {
               </div>`,
           },
           {
+            type: "dropdown",
+            name: "reviewer_name",
+            title: "성명",
+            isRequired: true,
+            requiredErrorText: "성명을 선택해 주세요.",
+            placeholder: "성명을 선택해 주세요",
+            searchEnabled: false,
+            allowClear: false,
+            choices: ["김건형", "김명호", "황지혜", "이은정", "조충식", "권승원"],
+          },
+          {
             type: "checkbox",
             name: "review_mode",
             title: "검토 방식 (선택)",
@@ -162,18 +173,6 @@ export const SARCOPENIA_PANEL_FORM = {
             choices: [
               { value: "all", text: "분기와 관계없이 모든 문항 보기 (검토용)" },
             ],
-          },
-          {
-            type: "text",
-            name: "reviewer_name",
-            title: "성명 (선택)",
-            placeholder: "의견 취합·회신을 위해 기재해 주시면 감사하겠습니다.",
-          },
-          {
-            type: "text",
-            name: "reviewer_affiliation",
-            title: "소속 (선택)",
-            placeholder: "예: OO대학교 한의과대학",
           },
         ],
       },
