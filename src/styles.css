@@ -607,9 +607,12 @@ a {
 }
 
 .sr-survey .sd-navigation__prev-btn,
-.sr-survey .sd-navigation__next-btn {
+.sr-survey .sd-navigation__next-btn,
+.sr-survey .sd-navigation__complete-btn {
   border-radius: 11px;
   font-weight: 650;
+  min-height: 48px;
+  padding: 12px 24px;
 }
 
 .sr-survey .sd-navigation__next-btn,
@@ -617,7 +620,7 @@ a {
   background: var(--sr-deep);
   border-color: var(--sr-deep);
   color: #ffffff !important;
-  padding: 0 22px;
+  padding: 12px 24px;
 }
 
 .sr-survey .sd-navigation__next-btn .sd-btn__content,
@@ -1307,4 +1310,87 @@ a {
 
 @media (max-width: 640px) {
   .sr-skel { height: 132px; }
+}
+
+/* ── 문항별 수정 의견 (패널 검토) ───────────────────────── */
+.sr-survey .rv-chip {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid #c9dcd5;
+  border-radius: 999px;
+  background: #eef5f2;
+  color: #0f4c4c;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.sr-survey .sr-fb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #c9dcd5;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f4c4c;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sr-survey .sr-fb-btn:hover,
+.sr-survey .sr-fb-btn:focus-visible {
+  background: #eef5f2;
+}
+.sr-survey .sr-fb-btn .sv-action-bar-item__title {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  padding: 0;
+}
+.sr-survey [data-name^="fb_"] {
+  background: #fbf8ef !important;
+  border: 1px dashed #e2d3a8 !important;
+  box-shadow: none !important;
+}
+.sr-survey [data-name^="fb_"] .sd-title,
+.sr-survey [data-name^="fb_"] .sd-question__title {
+  color: #6b5a2a;
+  font-size: 14px;
+}
+/* 수정 의견 버튼: 데스크톱은 제목 오른쪽, 좁은 화면은 제목 아래 */
+.sr-survey .sv-title-actions:has(.sr-fb-btn) {
+  align-items: flex-start;
+  gap: 12px;
+}
+.sr-survey .sv-title-actions:has(.sr-fb-btn) .sv-title-actions__title {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+}
+.sr-survey .sv-title-actions:has(.sr-fb-btn) .sd-action-title-bar,
+.sr-survey .sv-title-actions:has(.sr-fb-btn) .sv-action-title-bar {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .sr-survey .sv-title-actions:has(.sr-fb-btn) {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sr-survey .sv-title-actions:has(.sr-fb-btn) .sv-title-actions__title {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .sr-survey .sv-title-actions:has(.sr-fb-btn) .sd-action-title-bar,
+  .sr-survey .sv-title-actions:has(.sr-fb-btn) .sv-action-title-bar {
+    justify-content: flex-start;
+    margin: 0;
+  }
+}
+/* 척도·순위 표: 기본 칸 최소 너비(약 120px) 때문에 5점 척도가 가로로 넘치던 문제 */
+.sr-survey .sd-table {
+  --sd-table-cell-min-width: 48px;
 }

@@ -2,6 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 import { api } from "./api.js";
+import {
+  applyQuestionFeedback,
+  applyRankLabel,
+  attachMatrixToggle,
+  rankGapError,
+} from "./survey-ext.js";
 
 function bandOf(total) {
   if (total <= 5) return "낮음";
@@ -60,10 +66,19 @@ export default function SurveyView({ form, onHome }) {
   const startedAt = useRef(Date.now());
   const submitting = useRef(false);
 
+  const surveyRoot = useRef(null);
+
   const model = useMemo(() => {
     const m = new Model(form.json);
+    const fmeta = form.json.meta || {};
     m.showTitle = false;
     m.showProgressBar = "off";
+    if (fmeta.rankLabel) applyRankLabel(m, fmeta.rankLabel);
+    if (fmeta.questionFeedback) applyQuestionFeedback(m);
+    m.onValidateQuestion.add((_, options) => {
+      const msg = rankGapError(options.question);
+      if (msg) options.error = msg;
+    });
     m.onValueChanged.add(() => setTick((t) => t + 1));
     m.onCurrentPageChanged.add(() => setTick((t) => t + 1));
     m.onComplete.add(() => setTick((t) => t + 1));
@@ -73,6 +88,8 @@ export default function SurveyView({ form, onHome }) {
   useEffect(() => {
     startedAt.current = Date.now();
   }, [form.slug]);
+
+  useEffect(() => attachMatrixToggle(surveyRoot.current, model), [model]);
 
   useEffect(() => {
     const handler = async (sender, options) => {
@@ -192,7 +209,7 @@ export default function SurveyView({ form, onHome }) {
       )}
 
       <div className="sr-survey-card">
-        <div className="sr-survey">
+        <div className="sr-survey" ref={surveyRoot}>
           <Survey model={model} />
         </div>
       </div>

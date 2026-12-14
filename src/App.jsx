@@ -7,6 +7,30 @@ import AdminPanel from "./AdminPanel.jsx";
 
 const LOGO = "icon-192.png";
 
+// "2.10" > "2.9" 처럼 점으로 나눈 숫자로 비교
+function compareVersion(a, b) {
+  const pa = String(a).split(".").map(Number);
+  const pb = String(b).split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+// 서버(응답 DB 시트)에 저장된 설문보다 이 앱에 내장된 같은 슬러그 설문의 meta.version 이
+// 더 높으면 내장본을 쓴다. 코드로 고친 설문을 관리자 열쇠 없이도 바로 반영하기 위한 것.
+// 두 쪽 모두 version 이 있을 때만 비교하므로 version 이 없는 설문은 서버 것을 그대로 쓴다.
+function preferNewerBundled(liveForms) {
+  return liveForms.map((live) => {
+    const local = DEFAULT_FORMS.find((f) => f.slug === live.slug);
+    const lv = live.json && live.json.meta && live.json.meta.version;
+    const bv = local && local.json.meta && local.json.meta.version;
+    if (!local || !lv || !bv || compareVersion(bv, lv) <= 0) return live;
+    return { ...live, title: local.title, description: local.description, json: local.json };
+  });
+}
+
 function slugFromUrl() {
   const s = new URLSearchParams(window.location.search).get("form");
   return s || null;
@@ -34,7 +58,7 @@ export default function App() {
       .then((res) => {
         if (!alive) return;
         if (Array.isArray(res.forms) && res.forms.length) {
-          setForms(res.forms);
+          setForms(preferNewerBundled(res.forms));
           setSource("live");
         } else {
           setSource("local");

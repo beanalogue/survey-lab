@@ -4,10 +4,19 @@
 // 기준본: 「증례기록지(설문조사서)」 Ver. 2.0 (2026. 12. 08.) — 총 29문항
 //   Q1~Q25 + Q5-1 · Q15-1 · Q15-2 · Q21-1
 //
-// 구조(v2.1): 패널이 실제 응답자(임상 한의사)처럼 29문항에 그대로 응답해 보고,
-// 수정이 필요한 문항과 의견은 마지막 '종합 의견' 단계에서만 한데 모아 적는다.
-// 문항별 개별 코멘트 칸은 두지 않는다. 모든 문항은 선택 사항(건너뛰어도 다음으로 감).
+// 구조(v2.2): 패널이 실제 응답자(임상 한의사)처럼 29문항에 응답하면서, 고칠 점이 있는
+// 문항은 그 자리에서 문항 오른쪽 '수정 의견' 버튼을 눌러 의견을 남긴다.
+// 의견은 응답과 함께 fb_<문항번호> 키로 저장된다(예: fb_Q12). 마지막 단계에는 특정 문항이
+// 아닌 전체 의견 칸만 남긴다. 모든 문항은 선택 사항이며, '기타'를 고르면 내용 입력은 필수.
+// 단일 선택 문항과 순위 행렬(Q12)·척도 행렬(Q19)의 다시 눌러 취소, 순위 중복 방지, 1순위 약침 이름 표시는
+// survey-ext.js 와 SurveyView.jsx 가 meta 설정을 읽어 처리한다.
 // ────────────────────────────────────────────────────────────────
+
+// '기타'를 고르면 내용 입력은 필수(SurveyJS 기본 동작). 오류 문구만 알아보기 쉽게 바꾼다.
+const OTHER_REQUIRED = {
+  otherErrorText: "‘기타’를 고르셨으면 내용을 적어 주세요.",
+  otherPlaceholder: "기타 내용을 적어 주세요.",
+};
 
 const pick = (name, title, choices, extra = {}) => ({
   type: "radiogroup",
@@ -15,6 +24,7 @@ const pick = (name, title, choices, extra = {}) => ({
   title,
   colCount: 1,
   choices,
+  allowUncheck: true,
   ...extra,
 });
 
@@ -26,8 +36,48 @@ const multi = (name, title, choices, extra = {}) => ({
   choices,
   showOtherItem: true,
   otherText: "기타 (직접 입력)",
+  ...OTHER_REQUIRED,
   ...extra,
 });
+
+// 검토용 '모든 문항 보기'를 켜면 분기 조건과 관계없이 문항을 보여 준다.
+const vis = (cond) => `(${cond}) or {review_mode} contains 'all'`;
+const USED_PA = vis("{Q11} = 'now' or {Q11} = 'past'");
+
+// 문항마다 뒤에 '수정 의견' 칸(fb_<문항>)을 붙인다. 평소에는 숨겨 두고, 문항 제목 오른쪽
+// '수정 의견' 버튼을 누르거나 이미 적은 내용이 있을 때만 보인다.
+const FEEDBACK_TARGET = /^Q\d+(-\d+)?$/;
+// Q12_other1처럼 '<문항>_'으로 시작하는 보조 입력칸이 뒤따르면 그 뒤에 붙인다.
+function withFeedback(elements) {
+  const out = [];
+  let pending = null;
+  const flush = () => {
+    if (pending) out.push(feedbackFor(pending));
+    pending = null;
+  };
+  elements.forEach((el) => {
+    if (pending && !(el.name || "").startsWith(pending.name + "_")) flush();
+    out.push(el);
+    if (el.name && FEEDBACK_TARGET.test(el.name) && el.type !== "html") pending = el;
+  });
+  flush();
+  return out;
+}
+
+function feedbackFor(el) {
+  const show = `{fbopen_${el.name}} = true or {fb_${el.name}} notempty`;
+  return {
+    type: "comment",
+    name: `fb_${el.name}`,
+    title: `${el.name} 문항 수정 의견`,
+    description: "응답과 별도로, 이 문항을 어떻게 고치면 좋을지 적어 주세요. (선택)",
+    rows: 2,
+    autoGrow: true,
+    placeholder: "예: 보기를 3개로 줄이는 것이 좋겠다 / ‘약침제’를 ‘약침 종류’로 바꾸자",
+    visibleIf: el.visibleIf ? `(${el.visibleIf}) and (${show})` : show,
+    clearIfInvisible: "none",
+  };
+}
 
 const SARCOPENIA_TYPES = [
   "자하거(紫河車) 약침",
@@ -41,58 +91,34 @@ const SARCOPENIA_TYPES = [
   "견정(肩井) 약침",
   "오공(蜈蚣) 약침",
   "소염(消炎) 약침",
-  "기타1 (직접 입력)",
-  "기타2 (직접 입력)",
-];
-
-// 종합 의견에서 고를 수 있는 문항 번호 (Q1~Q25 + 분기 문항)
-const QN_CHOICES = [
-  { value: "Q1", text: "Q1. 성별" },
-  { value: "Q2", text: "Q2. 연령대" },
-  { value: "Q3", text: "Q3. 임상 경력" },
-  { value: "Q4", text: "Q4. 주된 근무지역" },
-  { value: "Q5", text: "Q5. 일반의·전문의" },
-  { value: "Q5-1", text: "Q5-1. 전문과목" },
-  { value: "Q6", text: "Q6. 65세 이상 환자 비율" },
-  { value: "Q7", text: "Q7. 근감소증 환자 진료 빈도" },
-  { value: "Q8", text: "Q8. 주로 호소하는 주증상" },
-  { value: "Q9", text: "Q9. 근감소증 평가·선별 방법" },
-  { value: "Q10", text: "Q10. 주로 시행하는 한의 치료" },
-  { value: "Q11", text: "Q11. 근감소증 약침 시행 경험" },
-  { value: "Q12", text: "Q12. 사용하는 약침 종류·순위" },
-  { value: "Q13", text: "Q13. 선택 혈자리·시술 부위" },
-  { value: "Q14", text: "Q14. 1회 총 주입 용량" },
-  { value: "Q15", text: "Q15. 1개소당 주입 용량" },
-  { value: "Q15-1", text: "Q15-1. 약침자입기 종류" },
-  { value: "Q15-2", text: "Q15-2. 평균 자입 깊이" },
-  { value: "Q16", text: "Q16. 평균 시술 빈도" },
-  { value: "Q17", text: "Q17. 권장 총 치료 기간" },
-  { value: "Q18", text: "Q18. 반응 평가 지표" },
-  { value: "Q19", text: "Q19. 영역별 임상적 유효성" },
-  { value: "Q20", text: "Q20. 안전성 주의 요소" },
-  { value: "Q21", text: "Q21. 이상반응 경험 여부" },
-  { value: "Q21-1", text: "Q21-1. 이상반응 유형" },
-  { value: "Q22", text: "Q22. 임상 적용 장애요인" },
-  { value: "Q23", text: "Q23. 약침을 쓰지 않는 이유" },
-  { value: "Q24", text: "Q24. 근거 확립에 필요한 부분" },
-  { value: "Q25", text: "Q25. 추가 의견(주관식)" },
-  { value: "ETC", text: "문항 추가·삭제, 순서·분기 구조 등 (전체)" },
+  { value: "기타1", text: "기타1 (직접 입력)" },
+  { value: "기타2", text: "기타2 (직접 입력)" },
 ];
 
 export const SARCOPENIA_PANEL_FORM = {
   slug: "sarcopenia-panel-2026",
-  title: "근감소증 약침 한의사 설문조사 — 전문가 패널 검토",
+  title: "근감소증 약침 한의사 설문조사 (전문가 패널 검토)",
   description:
-    "설문 원안(v2.0, 29문항)에 응답자처럼 답해 보시고, 마지막 단계에서 수정이 필요한 문항과 의견을 한 번에 적는 패널용 화면입니다.",
+    "설문 원안(v2.0, 29문항)에 응답자처럼 답해 보시면서, 고칠 점이 있는 문항에는 그 자리에서 수정 의견을 남기는 패널용 화면입니다.",
   json: {
-    title: "근감소증 약침 한의사 설문조사 — 전문가 패널 검토",
+    title: "근감소증 약침 한의사 설문조사 (전문가 패널 검토)",
     description: "S&R Lab · 전문가 패널 사전 검토 · 증례기록지 v2.0",
     meta: {
       badge: "패널 검토",
       duration: "약 10~15분",
       anonymous: false,
       panelReview: true,
-      version: "2.1",
+      version: "2.2",
+      // 문항별 수정 의견(fb_<문항>) 버튼
+      questionFeedback: true,
+      // Q12 1순위 약침 이름을 변수 {q12_rank1}에 넣어 Q13~Q17 제목에 표시
+      rankLabel: {
+        question: "Q12",
+        rank: 1,
+        variable: "q12_rank1",
+        prefix: "Q12에서 선택한 1순위 약침",
+        otherText: { 기타1: "Q12_other1", 기타2: "Q12_other2" },
+      },
     },
     showTitle: false,
     showProgressBar: "top",
@@ -116,11 +142,12 @@ export const SARCOPENIA_PANEL_FORM = {
             html: `
               <div class="intro-box">
                 <p><b>「근감소증에 대한 한의약 약침 활용 실태와 임상적 인식 조사」</b> 설문지의 전문가 패널 사전 검토 화면입니다.</p>
-                <p>이번 검토는 문항마다 의견을 다는 방식이 아니라, <b>직접 응답자(임상 한의사)처럼 29문항에 답해 보신 뒤 마지막 단계에서 수정 의견을 한 번에 적는</b> 방식입니다.</p>
+                <p>실제 응답자(임상 한의사)처럼 29문항에 답해 보시면서, <b>고칠 점이 있는 문항은 문항 제목 옆(좁은 화면에서는 제목 아래)의 <span class="rv-chip">수정 의견</span> 버튼을 눌러 그 자리에서 의견을 남겨</b> 주시면 됩니다.</p>
                 <ul>
-                  <li>앞부분은 실제 설문과 같은 화면입니다. 보기를 눌러 응답해 보시면 됩니다. <b>응답은 필수가 아니어서</b> 건너뛰어도 다음으로 넘어갑니다.</li>
-                  <li>마지막 <b>종합 의견</b> 단계에서 <b>수정이 필요한 문항 번호와 의견</b>만 모아 적어 주시면 됩니다.</li>
-                  <li>Q5·Q11·Q21 응답에 따라 Q5-1, Q12~Q18, Q21-1, Q23이 자동으로 나타납니다.</li>
+                  <li>응답은 실제 설문과 같은 화면입니다. <b>응답은 필수가 아니어서</b> 건너뛰어도 다음으로 넘어갑니다. 다만 ‘기타’를 고르신 경우에는 내용을 적어 주셔야 합니다.</li>
+                  <li>수정 의견은 응답과 함께 문항 번호별로 저장됩니다. 고칠 점이 없는 문항은 그냥 넘어가시면 됩니다.</li>
+                  <li>선택한 보기를 한 번 더 누르면 선택이 취소됩니다(순위·척도 표 포함).</li>
+                  <li>Q5·Q11·Q21 응답에 따라 Q5-1, Q12~Q18, Q21-1, Q23이 자동으로 나타납니다. 분기로 가려지는 문항까지 모두 검토하시려면 아래 <b>‘모든 문항 보기’</b>를 켜 주세요.</li>
                 </ul>
                 <p class="muted">검토 기준: 증례기록지(설문조사서) <b>Ver. 2.0</b> (2026. 12. 08.) · 총 <b>29문항</b> · 5개 모듈<br />동의대학교부속한방병원 한방신경정신과 · 대상: 대한민국 한의사 면허 소지·임상 종사자 (최대 200명)</p>
                 <p class="muted">원안에서 Q1 앞에는 개인정보 수집·이용 동의와 대상자 확인 4문항(해당하지 않으면 설문 종료)이 있습니다. 이 화면은 문항 검토를 위해 Q1~Q25만 싣고 그 앞부분은 생략했습니다.</p>
@@ -128,16 +155,25 @@ export const SARCOPENIA_PANEL_FORM = {
               </div>`,
           },
           {
+            type: "checkbox",
+            name: "review_mode",
+            title: "검토 방식 (선택)",
+            colCount: 1,
+            choices: [
+              { value: "all", text: "분기와 관계없이 모든 문항 보기 (검토용)" },
+            ],
+          },
+          {
             type: "text",
             name: "reviewer_name",
             title: "성명 (선택)",
-            placeHolder: "의견 취합·회신을 위해 기재해 주시면 감사하겠습니다.",
+            placeholder: "의견 취합·회신을 위해 기재해 주시면 감사하겠습니다.",
           },
           {
             type: "text",
             name: "reviewer_affiliation",
             title: "소속 (선택)",
-            placeHolder: "예: OO대학교 한의과대학",
+            placeholder: "예: OO대학교 한의과대학",
           },
         ],
       },
@@ -146,7 +182,7 @@ export const SARCOPENIA_PANEL_FORM = {
       {
         name: "sec1",
         title: "I. 일반적 특성 및 진료 환경",
-        elements: [
+        elements: withFeedback([
           pick("Q1", "Q1. 귀하의 성별은?", ["남성", "여성"], { colCount: 2 }),
           pick("Q2", "Q2. 귀하의 연령대는?", [
             "만 30세 미만",
@@ -172,7 +208,7 @@ export const SARCOPENIA_PANEL_FORM = {
               "경기도", "강원도", "충청북도", "충청남도", "전라북도", "전라남도", "경상북도", "경상남도",
               "제주특별자치도", "세종특별자치시",
             ],
-            placeHolder: "시·도를 선택해 주세요",
+            placeholder: "시·도를 선택해 주세요",
           },
           pick(
             "Q5",
@@ -189,7 +225,7 @@ export const SARCOPENIA_PANEL_FORM = {
               "한방내과", "한방부인과", "한방소아과", "한방신경정신과", "한방안이비인후피부과",
               "한방재활의학과", "침구과", "사상체질과",
             ],
-            { visibleIf: "{Q5} = 'specialist'" }
+            { visibleIf: vis("{Q5} = 'specialist'") }
           ),
           pick("Q6", "Q6. 귀하의 전체 외래·입원 진료 환자 중 만 65세 이상 고령 환자가 차지하는 비율은 대략 어느 정도입니까?", [
             "20% 미만",
@@ -198,14 +234,14 @@ export const SARCOPENIA_PANEL_FORM = {
             "60%~80% 미만",
             "80% 이상",
           ]),
-        ],
+        ]),
       },
 
       // ── II. 진료·평가 실태 ──────────────────────────────────
       {
         name: "sec2",
         title: "II. 근감소증 환자 진료·평가 실태",
-        elements: [
+        elements: withFeedback([
           {
             type: "html",
             name: "sec2_def",
@@ -236,7 +272,7 @@ export const SARCOPENIA_PANEL_FORM = {
             "체성분 분석기(BIA 등)를 통한 사지골격근량(ASM) 확인",
             "종아리 둘레 측정",
             "의과(양방) 병·의원 진단 결과(DXA, 상병코드 M62.5 등) 참고",
-            "별도의 정량적 평가 도구는 사용하지 않음",
+            { value: "별도의 정량적 평가 도구는 사용하지 않음", text: "별도의 정량적 평가 도구는 사용하지 않음", isExclusive: true },
           ]),
           multi("Q10", "Q10. 근감소증 환자에게 귀하가 주로 시행하는 한의 치료 방법을 모두 선택해 주세요. (복수 선택 가능)", [
             "한약 치료 (첩약, 보험한약, 제제약 등)",
@@ -248,14 +284,14 @@ export const SARCOPENIA_PANEL_FORM = {
             "매선요법",
             "저항성 운동·재활 지도 및 단백질 섭취·영양 상담",
           ]),
-        ],
+        ]),
       },
 
       // ── III. 약침 시술 프로토콜 실태 ────────────────────────
       {
         name: "sec3",
         title: "III. 근감소증 약침 시술 프로토콜 실태",
-        elements: [
+        elements: withFeedback([
           pick(
             "Q11",
             "Q11. 귀하께서는 근감소증(관련 근력·근육량 저하 포함) 환자에게 약침 치료를 시행하신 경험이 있습니까?",
@@ -280,7 +316,7 @@ export const SARCOPENIA_PANEL_FORM = {
             title:
               "Q12. 근감소증 환자에게 사용해 보신(또는 현재 사용하는) 약침 종류(약침제)를 사용 빈도가 높은 순서대로 최대 3순위까지 선택해 주세요.",
             description:
-              "1가지만 사용하시는 경우 1순위만 선택해 주세요. Q13~Q17은 여기에서 선택하신 1순위 약침 종류를 기준으로 응답하시면 됩니다.",
+              "순위마다 한 가지 약침만 고를 수 있습니다(같은 순위를 다른 약침에 고르면 앞의 선택이 옮겨 갑니다). 고른 칸을 한 번 더 누르면 취소됩니다. 1가지만 사용하시는 경우 1순위만 선택해 주세요. Q13~Q17은 여기에서 선택하신 1순위 약침 종류를 기준으로 응답하시면 됩니다.",
             rows: SARCOPENIA_TYPES,
             columns: [
               { value: 1, text: "1순위" },
@@ -288,15 +324,27 @@ export const SARCOPENIA_PANEL_FORM = {
               { value: 3, text: "3순위" },
             ],
             cellType: "radiogroup",
-            visibleIf: "{Q11} = 'now' or {Q11} = 'past'",
+            uniqueColumns: true,
+            allowCellToggle: true,
+            visibleIf: USED_PA,
           },
           {
             type: "text",
-            name: "Q12_other",
-            title: "Q12에서 ‘기타’로 표시한 약침이 있으면 이름을 적어 주세요. (선택)",
-            visibleIf: "{Q11} = 'now' or {Q11} = 'past'",
+            name: "Q12_other1",
+            title: "Q12 ‘기타1’ 약침 이름을 적어 주세요.",
+            isRequired: true,
+            requiredErrorText: "‘기타1’을 선택하셨으므로 약침 이름을 적어 주세요.",
+            visibleIf: `(${USED_PA}) and {Q12.기타1} notempty`,
           },
-          multi("Q13", "Q13. [Q12에서 선택한 1순위 약침 기준] 시술 시 주로 선택하는 혈자리 및 시술 부위를 모두 선택해 주세요. (복수 선택 가능)", [
+          {
+            type: "text",
+            name: "Q12_other2",
+            title: "Q12 ‘기타2’ 약침 이름을 적어 주세요.",
+            isRequired: true,
+            requiredErrorText: "‘기타2’를 선택하셨으므로 약침 이름을 적어 주세요.",
+            visibleIf: `(${USED_PA}) and {Q12.기타2} notempty`,
+          },
+          multi("Q13", "Q13. [{q12_rank1} 기준] 시술 시 주로 선택하는 혈자리 및 시술 부위를 모두 선택해 주세요. (복수 선택 가능)", [
             "족삼리(ST36)",
             "양릉천(GB34)",
             "삼음교(SP6)",
@@ -304,65 +352,65 @@ export const SARCOPENIA_PANEL_FORM = {
             "위중(BL40) · 승산(BL57)",
             "비수(BL20) · 신수(BL23) · 명문(GV4) 등 배수혈·독맥혈",
             "대퇴사두근·비복근·둔근 등 주요 하지 근육의 아시혈(압통점·경결점)",
-          ], { visibleIf: "{Q11} = 'now' or {Q11} = 'past'" }),
-          pick("Q14", "Q14. [Q12에서 선택한 1순위 약침 기준] 근감소증 환자 1회 내원 시 사용하는 해당 약침의 평균 총 주입 용량은 대략 어느 정도입니까?", [
+          ], { visibleIf: USED_PA }),
+          pick("Q14", "Q14. [{q12_rank1} 기준] 근감소증 환자 1회 내원 시 사용하는 해당 약침의 평균 총 주입 용량은 대략 어느 정도입니까?", [
             "0.5 mL 미만",
             "0.5 mL 이상 ~ 1.0 mL 미만",
             "1.0 mL 이상 ~ 2.0 mL 미만",
             "2.0 mL 이상 ~ 4.0 mL 미만",
             "4.0 mL 이상 ~ 6.0 mL 미만",
             "6.0 mL 이상",
-          ], { visibleIf: "{Q11} = 'now' or {Q11} = 'past'" }),
-          pick("Q15", "Q15. [Q12에서 선택한 1순위 약침 기준] 혈자리(또는 시술 포인트) 1개소당 평균 주입 용량은 대략 어느 정도입니까?", [
+          ], { visibleIf: USED_PA }),
+          pick("Q15", "Q15. [{q12_rank1} 기준] 혈자리(또는 시술 포인트) 1개소당 평균 주입 용량은 대략 어느 정도입니까?", [
             "0.1 mL 미만",
             "0.1 mL 이상 ~ 0.2 mL 미만",
             "0.2 mL 이상 ~ 0.5 mL 미만",
             "0.5 mL 이상 ~ 1.0 mL 미만",
             "1.0 mL 이상",
-          ], { visibleIf: "{Q11} = 'now' or {Q11} = 'past'" }),
-          pick("Q15-1", "Q15-1. [Q12에서 선택한 1순위 약침 기준] 주로 사용하시는 약침자입기 종류는 무엇입니까?", [
+          ], { visibleIf: USED_PA }),
+          pick("Q15-1", "Q15-1. [{q12_rank1} 기준] 주로 사용하시는 약침자입기 종류는 무엇입니까?", [
             "1 mL 일회용 주사기 (30G 등 얇은 침 사용)",
             "2~5 mL 일회용 주사기",
             "자동(전동) 약침 주입기",
             "무침(needle-free) 약침기",
-          ], { showOtherItem: true, otherText: "기타 (직접 입력)", visibleIf: "{Q11} = 'now' or {Q11} = 'past'" }),
-          pick("Q15-2", "Q15-2. [Q12에서 선택한 1순위 약침 기준] 시술 부위별 평균 자입 깊이는 대략 어느 정도입니까? (주로 시술하는 부위 기준)", [
+          ], { showOtherItem: true, otherText: "기타 (직접 입력)", ...OTHER_REQUIRED, visibleIf: USED_PA }),
+          pick("Q15-2", "Q15-2. [{q12_rank1} 기준] 시술 부위별 평균 자입 깊이는 대략 어느 정도입니까? (주로 시술하는 부위 기준)", [
             "피내 (피부 표면 직하)",
             "피하 0.3 cm 미만",
             "0.3 cm 이상 ~ 0.5 cm 미만",
             "0.5 cm 이상 ~ 1.0 cm 미만",
             "1.0 cm 이상 (근육층)",
             "시술 부위에 따라 상이 (부위별 자입 깊이가 다름)",
-          ], { visibleIf: "{Q11} = 'now' or {Q11} = 'past'" }),
-          pick("Q16", "Q16. [Q12에서 선택한 1순위 약침 기준] 근감소증 환자에게 해당 약침을 시술할 때 평균 시술 빈도는 어느 정도입니까?", [
+          ], { visibleIf: USED_PA }),
+          pick("Q16", "Q16. [{q12_rank1} 기준] 근감소증 환자에게 해당 약침을 시술할 때 평균 시술 빈도는 어느 정도입니까?", [
             "주 1회 미만 (격주 1회 등)",
             "주 1회",
             "주 2회",
             "주 3회",
             "주 4회 이상",
-          ], { visibleIf: "{Q11} = 'now' or {Q11} = 'past'" }),
-          pick("Q17", "Q17. [Q12에서 선택한 1순위 약침 기준] 임상적으로 유의미한 호전을 기대하기 위해 권장하는 총 약침 치료 기간(또는 총 회수)은 대략 어느 정도입니까?", [
+          ], { visibleIf: USED_PA }),
+          pick("Q17", "Q17. [{q12_rank1} 기준] 임상적으로 유의미한 호전을 기대하기 위해 권장하는 총 약침 치료 기간(또는 총 회수)은 대략 어느 정도입니까?", [
             "2주 미만 (4회 미만)",
             "2주 이상 ~ 4주 미만 (4~7회)",
             "4주 이상 ~ 8주 미만 (8~15회)",
             "8주 이상 ~ 12주 미만 (16~23회)",
             "12주 이상 (24회 이상)",
-          ], { visibleIf: "{Q11} = 'now' or {Q11} = 'past'" }),
+          ], { visibleIf: USED_PA }),
           multi("Q18", "Q18. 약침 시술 후 치료 반응을 평가할 때 주로 확인하는 지표를 모두 선택해 주세요. (복수 선택 가능)", [
             "환자의 주관적 근력·보행 개선 보고",
             "동반된 근골격계 통증(VAS/NRS 등) 감소",
             "악력, 보행속도, 의자일어서기 등 객관적 근력·신체기능 재측정",
             "체성분 분석(골격근량 변화) 재측정",
             "낙상 발생 여부 및 일상생활 수행 수준 변화",
-          ], { visibleIf: "{Q11} = 'now' or {Q11} = 'past'" }),
-        ],
+          ], { visibleIf: USED_PA }),
+        ]),
       },
 
       // ── IV. 유효성·안전성 인식 ─────────────────────────────
       {
         name: "sec4",
         title: "IV. 약침 치료의 임상적 유효성 및 안전성 인식",
-        elements: [
+        elements: withFeedback([
           {
             type: "html",
             name: "sec4_guide",
@@ -395,6 +443,7 @@ export const SARCOPENIA_PANEL_FORM = {
               { value: 5, text: "5" },
             ],
             cellType: "radiogroup",
+            allowCellToggle: true,
           },
           multi("Q20", "Q20. 고령의 근감소증 환자에게 약침을 시술할 때 안전성 측면에서 가장 주의해야 한다고 생각하는 요소를 최대 3개 선택해 주세요.", [
             "항응고제·항혈소판제 복용에 따른 출혈 및 혈종 위험",
@@ -403,7 +452,7 @@ export const SARCOPENIA_PANEL_FORM = {
             "봉독 등 특정 약침 종류에 의한 알레르기·과민반응(아나필락시스 포함) 위험",
             "다약제(Polypharmacy) 복용 및 간·신장 기능 저하에 따른 전신 반응 우려",
             "시술 통증으로 인한 혈압 상승·미주신경성 실신 등 급성 스트레스 반응",
-          ], { maxSelectedItems: 3 }),
+          ], { maxSelectedChoices: 3 }),
           pick(
             "Q21",
             "Q21. 귀하께서는 근감소증 환자에게 약침을 시술하는 과정에서 이상반응을 경험하거나 보고받으신 적이 있습니까?",
@@ -419,15 +468,15 @@ export const SARCOPENIA_PANEL_FORM = {
             "시술 부위 국소 부종·발적·소양감",
             "어지러움, 오심, 피로감 등 전신 컨디션 저하",
             "알레르기 과민반응 (두드러기, 호흡곤란 등)",
-          ], { visibleIf: "{Q21} = 'yes'" }),
-        ],
+          ], { visibleIf: vis("{Q21} = 'yes'") }),
+        ]),
       },
 
       // ── V. 장애요인·미활용 사유 ────────────────────────────
       {
         name: "sec5",
         title: "V. 임상 적용 장애요인 및 미활용 사유",
-        elements: [
+        elements: withFeedback([
           multi("Q22", "Q22. 실제 임상 현장에서 근감소증 환자에게 약침 치료를 적용할 때 가장 큰 장애요인(애로사항)은 무엇이라고 생각하십니까? (최대 3개 선택)", [
             "비급여 시술 비용으로 인한 고령 환자의 경제적 부담 및 치료 수용성 저하",
             "근감소증 특이적 표준 시술 프로토콜(약침 종류, 혈자리, 용량, 치료기간) 기준 부재",
@@ -435,7 +484,7 @@ export const SARCOPENIA_PANEL_FORM = {
             "고령·기저질환·항응고제 복용 환자에 대한 안전성 우려",
             "환자의 주사·침습적 시술에 대한 통증 공포 또는 거부감",
             "실손의료보험 청구 제한 등 제도적·행정적 환경 제약",
-          ], { maxSelectedItems: 3 }),
+          ], { maxSelectedChoices: 3 }),
           multi("Q23", "Q23. (약침 미시행자 또는 현재 중단자만 응답) 근감소증 환자에게 약침을 사용하지 않는 주된 이유는 무엇입니까? (복수 선택 가능)", [
             "근감소증 환자 내원 자체가 적어서",
             "한약·일반 침구 등 기존 비약침 치료만으로도 충분하다고 판단하여",
@@ -443,14 +492,14 @@ export const SARCOPENIA_PANEL_FORM = {
             "어떤 약침 종류·혈자리·용량을 써야 할지 명확한 기준이 없어서",
             "고령 환자의 출혈·감염·과민반응 등 안전성 부담 때문에",
             "비급여 비용 설득의 어려움 때문에",
-          ], { visibleIf: "{Q11} = 'no' or {Q11} = 'past'" }),
+          ], { visibleIf: vis("{Q11} = 'no' or {Q11} = 'past'") }),
           multi("Q24", "Q24. 근감소증에 대한 약침 치료의 임상 활용도 및 근거 확립을 위해 가장 필요한 부분은 무엇이라고 생각하십니까? (최대 2개 선택)", [
             "약침 종류·혈자리·용량에 대한 다기관 무작위배정 임상시험(RCT) 근거 확보",
             "고령·항응고제 복용 환자를 고려한 안전 시술 가이드라인 마련",
             "임상 현장에서 활용 가능한 표준 시술 프로토콜(약침 종류·혈위·투여기간 등) 제시",
             "약침의 근감소증 개선 기전(근단백 합성, 항염증 등)에 대한 기초·중개 연구",
             "건강보험 급여화 또는 노인 의료비 지원 제도 연계",
-          ], { maxSelectedItems: 2 }),
+          ], { maxSelectedChoices: 2 }),
           {
             type: "comment",
             name: "Q25",
@@ -458,57 +507,30 @@ export const SARCOPENIA_PANEL_FORM = {
               "Q25. 근감소증에 대한 약침 활용과 관련하여 추가로 전달하고 싶은 임상 경험이나 의견이 있으시면 자유롭게 작성해 주세요. (선택 사항)",
             rows: 4,
           },
-        ],
+        ]),
       },
 
-      // ── 종합 의견: 수정이 필요한 문항만 한데 모아 ───────────
+      // ── 마무리: 특정 문항이 아닌 전체 의견 ─────────────────
       {
         name: "closing",
-        title: "종합 의견",
+        title: "전체 의견",
         elements: [
           {
             type: "html",
             name: "closing_intro",
             html: `
               <div class="intro-box">
-                <p>수고 많으셨습니다. 지금까지 응답하신 내용은 <b>실제 응답으로 저장</b>됩니다.</p>
-                <p>마지막으로, <b>수정이 필요하다고 느낀 문항</b>이 있으면 문항 번호와 함께 의견을 적어 주세요. 여러 문항이면 <b>‘문항 추가’</b>로 이어서 적으실 수 있습니다. 고칠 점이 없으면 비워 두셔도 됩니다.</p>
+                <p>수고 많으셨습니다. 지금까지 응답하신 내용과 문항별 수정 의견은 제출하면 함께 저장됩니다.</p>
+                <p>특정 문항이 아닌 설문 전체에 대한 의견이 있으면 아래에 적어 주세요. 없으면 비워 두고 제출하셔도 됩니다. 문항별 의견을 더 남기시려면 ‘이전’으로 돌아가 해당 문항의 <span class="rv-chip">수정 의견</span> 버튼을 눌러 주세요.</p>
               </div>`,
-          },
-          {
-            type: "paneldynamic",
-            name: "revisions",
-            title: "수정이 필요한 문항과 의견",
-            description: "문항을 고르고, 어떻게 바꾸면 좋을지 적어 주세요. (선택)",
-            templateTitle: "의견 {panelIndex}",
-            panelCount: 1,
-            minPanelCount: 0,
-            maxPanelCount: 12,
-            panelAddText: "문항 추가",
-            panelRemoveText: "삭제",
-            templateElements: [
-              {
-                type: "dropdown",
-                name: "q",
-                title: "문항",
-                choices: QN_CHOICES,
-                placeHolder: "문항 번호를 고르세요",
-              },
-              {
-                type: "comment",
-                name: "opinion",
-                title: "어떻게 바꾸면 좋을지",
-                rows: 2,
-                placeHolder: "예: 보기를 3개로 줄이는 것이 좋겠다 / ‘약침제’를 ‘약침 종류’로 바꾸자",
-              },
-            ],
           },
           {
             type: "comment",
             name: "overall_opinion",
-            title: "특정 문항이 아닌 전체 의견 (선택)",
+            title: "설문 전체에 대한 의견 (선택)",
             rows: 3,
-            placeHolder: "문항 수·순서, 분기 구조, 응답 소요 시간, 새로 넣으면 좋을 주제 등",
+            autoGrow: true,
+            placeholder: "문항 수·순서, 분기 구조, 응답 소요 시간, 새로 넣으면 좋을 주제 등",
           },
         ],
       },
