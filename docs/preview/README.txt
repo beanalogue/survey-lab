@@ -1,3 +1,1 @@
-S&R Lab 설문 · eCRF 포털 정적 빌드
-백엔드: https://invalid.invalid/
-빌드: 2026-12-14T12:28:21.082Z
+preview build 2026-12-14T12:31:08Z
